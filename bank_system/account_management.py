@@ -42,4 +42,65 @@ class BankAccount:
             "balance":        self.balance,
             "status":         self.status
         }
+class AccountManagement:
+
+    def generate_customer_id(self):
+        customer_list    = load_customers()
+        existing_ids     = {c["customer_id"] for c in customer_list}
+        counter          = len(customer_list) + 1
+        while True:
+            new_id = "CUST" + str(counter).zfill(4)
+            if new_id not in existing_ids:
+                return new_id
+            counter += 1
+
+    def generate_account_number(self):
+        account_list     = load_accounts()
+        existing_numbers = [acc["account_number"] for acc in account_list]
+        while True:
+            new_number = str(random.randint(1000000000000000, 9999999999999999))
+            if new_number not in existing_numbers:
+                return new_number
+
+    def create_account(self, full_name, email, phone, address, password, initial_balance):
+        customer_list = load_customers()
+
+        try:
+            initial_balance = int(initial_balance)
+        except (TypeError, ValueError):
+            return False, "Initial deposit must be a whole number."
+        if initial_balance < 1:
+            return False, "Initial deposit must be at least 1."
+
+        for customer in customer_list:
+            if customer["email"] == email:
+                return False, "Email already registered."
+            if customer["phone"] == phone:
+                return False, "Phone number already registered."
+
+        customer_id   = self.generate_customer_id()
+        new_customer  = Customer(customer_id, full_name, email, phone, address, password)
+        customer_data = new_customer.to_dict()
+        customer_list.append(customer_data)
+        save_customers(customer_list)
+
+        account_number = self.generate_account_number()
+        new_account    = BankAccount(account_number, customer_id, int(initial_balance))
+        account_list   = load_accounts()
+        account_list.append(new_account.to_dict())
+        save_accounts(account_list)
+
+        # Record initial deposit as the first transaction
+        transaction = {
+            "account_number": account_number,
+            "type":           "Deposit",
+            "amount":         int(initial_balance),
+            "balance_after":  int(initial_balance),
+            "date_time":      datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        }
+        transaction_list = load_transactions()
+        transaction_list.append(transaction)
+        save_transactions(transaction_list)
+
+        return True, (customer_id, account_number)
 
