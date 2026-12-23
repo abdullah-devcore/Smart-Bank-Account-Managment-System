@@ -104,3 +104,66 @@ class AccountManagement:
 
         return True, (customer_id, account_number)
 
+    def view_account_details(self, account_number):
+        account_list  = load_accounts()
+        customer_list = load_customers()
+
+        found_account = None
+        for account in account_list:
+            if account["account_number"] == account_number:
+                found_account = account
+                break
+
+        if found_account is None:
+            return None, None
+
+        found_customer = None
+        for customer in customer_list:
+            if customer["customer_id"] == found_account["customer_id"]:
+                found_customer = customer
+                break
+
+        return found_account, found_customer
+
+    def update_customer_info(self, customer_id, phone, email, address):
+        customer_list  = load_customers()
+        found_customer = None
+
+        for customer in customer_list:
+            if customer["customer_id"] == customer_id:
+                found_customer = customer
+                break
+
+        if found_customer is None:
+            return False, "Customer not found."
+
+        # Uniqueness check — email and phone must not belong to a different customer
+        for customer in customer_list:
+            if customer["customer_id"] == customer_id:
+                continue                          # skip self
+            if customer["email"] == email:
+                return False, "Email already registered to another account."
+            if customer["phone"] == phone:
+                return False, "Phone number already registered to another account."
+
+        found_customer["phone"]   = phone
+        found_customer["email"]   = email
+        found_customer["address"] = address
+        save_customers(customer_list)
+
+        return True, found_customer
+
+    def get_account_by_number(self, account_number):
+        account_list = load_accounts()
+        for account in account_list:
+            if account["account_number"] == account_number:
+                return account
+        return None
+
+    def get_customer_by_id(self, customer_id):
+        customer_list = load_customers()
+        for customer in customer_list:
+            if customer["customer_id"] == customer_id:
+                return customer
+        return None
+
